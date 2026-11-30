@@ -586,6 +586,38 @@ and Debian architecture. Install it on the target Kubuntu host using the
 printed `kpackagetool6` command. Because the package includes a native Qt
 plugin, build with an Ubuntu release matching the target host's Qt ABI.
 
+### 14.6 Portability and "build once" exploration
+
+The current per-distribution packages are the reliable baseline; a single
+`.plasmoid` has not yet been verified across Fedora/Bazzite, Arch/CachyOS, and
+Kubuntu. The main native ABI dependency is `libcitycatalogplugin.so`, which
+links against Qt and zlib. `buildInfo.js` is generated JavaScript metadata and
+does not itself introduce a native ABI dependency. QML imports still depend on
+the host's Plasma/Qt APIs, and the precompiled `.qsb` shader should also be
+checked against each supported runtime.
+
+Possible directions if reducing release variants becomes worthwhile:
+
+- **Test one conservative Linux build:** build against the oldest Qt/glibc
+  baseline intended for support, then test the exact package on each target.
+  Qt binary compatibility may help, but does not guarantee compatibility with
+  every distribution's libraries, QML modules, Plasma APIs, or shader runtime.
+- **Remove or isolate the native plugin:** moving functionality into QML/JS
+  could make the widget package more portable, but the current manager also
+  handles catalog downloads, SHA-256 verification, gzip/CSV parsing, cache
+  coordination, diagnostics, and IANA timezone formatting. A bundled catalog
+  or optional helper would change update behavior and add fallback states.
+- **Use an external Python or Rust helper:** this can separate background I/O
+  from the widget, but introduces a host runtime or per-architecture helper
+  binary. Per-hover clock formatting should remain in-process rather than
+  spawning a helper.
+- **Automate the existing builds in CI:** this reduces manual release effort
+  while retaining separate artifacts for each tested target.
+
+The first low-risk experiment is to test one baseline-built package across the
+target matrix. Keep the existing per-distribution workflows unless that test
+demonstrates a dependable shared artifact.
+
 ## 15. Implementation Phases
 
 ### Phase 1: Foundation
